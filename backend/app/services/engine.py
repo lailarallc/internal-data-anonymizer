@@ -73,10 +73,16 @@ def _generate_format_preserve(
     return fake.pattern_match(value)
 
 
-# Re-draws tried before a format-preserving collision falls back to a suffix.
-# A 2-digit column holding 99 of its 100 possible values still finds the free
-# slot within this many draws with probability > 0.9999.
-_FORMAT_PRESERVE_REDRAWS = 1000
+# Re-draws tried before a shaped collision falls back to a suffix. A 2-digit
+# column holding 99 of its 100 possible values still finds the free slot
+# within this many draws with probability > 0.9999.
+_SHAPE_REDRAWS = 1000
+
+# Fake types whose value has a format a suffix would break ("a@b.com 2" is
+# not an email). Person and company names keep the suffix: their pools can
+# be exhausted (~190 company names), and "Spark Electronics 2" still reads
+# as a name.
+_SHAPED_FAKE_TYPES = {"email", "phone", "upc_gtin"}
 
 
 def _dedupe_fake(candidate: str, used: set[str]) -> str:
@@ -133,22 +139,26 @@ def generate_mappings(
                 _key_payload(project_salt, column_name, value)
             ).hexdigest()[:12]
         elif strategy == "fake":
-            candidate = _generate_fake(fake, value, detected_type)
+            def draw():
+                return _generate_fake(fake, value, detected_type)
         elif strategy == "format-preserve":
-            candidate = _generate_format_preserve(
-                fake, value, detected_type, valid_rate
-            )
-            # A suffix would break the shape ("82" -> "82 2" in a numeric
-            # column), so re-draw from the same seeded faker first. Only if
-            # the pattern space is exhausted does _dedupe_fake suffix it.
-            redraws = 0
-            while candidate in used and redraws < _FORMAT_PRESERVE_REDRAWS:
-                candidate = _generate_format_preserve(
+            def draw():
+                return _generate_format_preserve(
                     fake, value, detected_type, valid_rate
                 )
-                redraws += 1
         else:
             continue
+
+        if strategy != "hash":
+            candidate = draw()
+            # A suffix would break a shaped value ("82" -> "82 2" in a numeric
+            # column, "a@b.com 2"), so re-draw from the same seeded faker
+            # first. Only if the space is exhausted does _dedupe_fake suffix it.
+            if strategy == "format-preserve" or detected_type in _SHAPED_FAKE_TYPES:
+                redraws = 0
+                while candidate in used and redraws < _SHAPE_REDRAWS:
+                    candidate = draw()
+                    redraws += 1
 
         candidate = _dedupe_fake(candidate, used)
         used.add(candidate)

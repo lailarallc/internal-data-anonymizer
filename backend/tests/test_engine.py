@@ -199,6 +199,14 @@ class TestMappingUniqueness:
         assert all(v.isdigit() and len(v) == 2 for v in result.values())
         assert len(set(result.values())) == 80
 
+    def test_email_fake_collisions_stay_valid_emails(self):
+        # 5,000 emails collide ~25 times in the fake pool; each must be
+        # re-drawn as an email, not suffixed ("a@b.com 2").
+        values = [f"user{i}@client.com" for i in range(5000)]
+        result = generate_mappings(values, "fake", "email", "salt", "email")
+        assert not any(" " in v for v in result.values())
+        assert len(set(result.values())) == 5000
+
     def test_format_preserve_redraw_is_deterministic(self):
         values = [str(i) for i in range(10, 90)]
         r1 = generate_mappings(values, "format-preserve", "store_num", "salt", "numeric")
