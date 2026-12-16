@@ -121,7 +121,8 @@ def build_plan(frame: pd.DataFrame, config) -> list[ColumnPlan]:
             if detected not in allowed:
                 raise ValueError(
                     f"anonymize.types.{prof.name}: unknown type {detected!r}; "
-                    f"expected one of {allowed}"
+                    f"expected one of {allowed} (to leave a column unchanged, "
+                    f"list it under anonymize.passthrough)"
                 )
             # The type override also moves the strategy to that type's default
             # (an explicit anonymize.strategies entry below still wins).
@@ -137,7 +138,12 @@ def build_plan(frame: pd.DataFrame, config) -> list[ColumnPlan]:
             strategy = "passthrough"
             source = "config"
         elif strategy == "jitter" and detected == "numeric":
-            strategy = "passthrough" if _is_measure(prof.name, frame[prof.name]) else "format-preserve"
+            # The measure passthrough is only for auto-detected numerics: a types
+            # override must never turn into an unchanged column on its own.
+            if prof.name not in type_over and _is_measure(prof.name, frame[prof.name]):
+                strategy = "passthrough"
+            else:
+                strategy = "format-preserve"
         plans.append(ColumnPlan(
             name=prof.name,
             detected_type=detected,

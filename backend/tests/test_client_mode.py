@@ -129,6 +129,23 @@ def test_unknown_or_revealing_type_override_fails_loud(tmp_path, bad_type):
         client_mode.run(str(cfg), str(src), str(tmp_path / "out"))
 
 
+def test_numeric_type_override_never_passes_through(tmp_path):
+    # Detected as generic_string (hash); a types override to numeric must not
+    # fall into the auto-detected measure passthrough and export real values.
+    csv = "net_sales\n12.50\n230.75\nn/a\ntbd\n410.00\n"
+    cfg = tmp_path / "engagement.demo.yml"
+    cfg.write_text(_CONFIG.replace("retailer: company", "net_sales: numeric"),
+                   encoding="utf-8")
+    src = tmp_path / "s.csv"
+    src.write_text(csv, encoding="utf-8")
+    result = client_mode.run(str(cfg), str(src), str(tmp_path / "out"))
+    plan = {p.name: p for p in result["plans"]}["net_sales"]
+    assert plan.strategy == "format-preserve"
+    df = pd.read_csv(result["output"], dtype=str, keep_default_na=False)
+    orig = ["12.50", "230.75", "n/a", "tbd", "410.00"]
+    assert sum(df["net_sales"][i] == orig[i] for i in range(5)) == 0
+
+
 def test_report_is_branded_and_provenance_footed(engagement):
     cfg, src, out = engagement
     result = client_mode.run(cfg, src, out, final=False)
