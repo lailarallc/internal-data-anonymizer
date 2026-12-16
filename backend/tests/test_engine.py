@@ -191,6 +191,29 @@ class TestMappingUniqueness:
         result = generate_mappings(values, "format-preserve", "sku", "salt", "sku")
         assert len(set(result.values())) == 500
 
+    def test_format_preserve_numeric_collisions_keep_shape(self):
+        # 80 of the 100 two-digit values: collisions are certain. Each fake must
+        # stay a 2-digit string (no "82 2" suffix) and remain 1:1.
+        values = [str(i) for i in range(10, 90)]
+        result = generate_mappings(values, "format-preserve", "store_num", "salt", "numeric")
+        assert all(v.isdigit() and len(v) == 2 for v in result.values())
+        assert len(set(result.values())) == 80
+
+    def test_format_preserve_redraw_is_deterministic(self):
+        values = [str(i) for i in range(10, 90)]
+        r1 = generate_mappings(values, "format-preserve", "store_num", "salt", "numeric")
+        r2 = generate_mappings(values, "format-preserve", "store_num", "salt", "numeric")
+        assert r1 == r2
+
+    def test_format_preserve_falls_back_to_suffix_when_space_exhausted(self):
+        # Every one-digit fake is already taken: re-draws cannot succeed, so the
+        # mapping must still be 1:1 (suffix) rather than reuse a taken fake.
+        taken = {str(d) for d in range(10)}
+        result = generate_mappings(
+            ["7"], "format-preserve", "digit", "salt", "numeric", existing_fakes=taken
+        )
+        assert result["7"] not in taken
+
     def test_hash_mappings_are_unique(self):
         values = [f"row-{i}" for i in range(500)]
         result = generate_mappings(values, "hash", "col", "salt", "generic_string")

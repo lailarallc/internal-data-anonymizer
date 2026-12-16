@@ -73,6 +73,12 @@ def _generate_format_preserve(
     return fake.pattern_match(value)
 
 
+# Re-draws tried before a format-preserving collision falls back to a suffix.
+# A 2-digit column holding 99 of its 100 possible values still finds the free
+# slot within this many draws with probability > 0.9999.
+_FORMAT_PRESERVE_REDRAWS = 1000
+
+
 def _dedupe_fake(candidate: str, used: set[str]) -> str:
     """Make a generated fake unique within its column mapping.
 
@@ -132,6 +138,15 @@ def generate_mappings(
             candidate = _generate_format_preserve(
                 fake, value, detected_type, valid_rate
             )
+            # A suffix would break the shape ("82" -> "82 2" in a numeric
+            # column), so re-draw from the same seeded faker first. Only if
+            # the pattern space is exhausted does _dedupe_fake suffix it.
+            redraws = 0
+            while candidate in used and redraws < _FORMAT_PRESERVE_REDRAWS:
+                candidate = _generate_format_preserve(
+                    fake, value, detected_type, valid_rate
+                )
+                redraws += 1
         else:
             continue
 
