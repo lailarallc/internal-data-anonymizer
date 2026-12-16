@@ -55,6 +55,23 @@ Each entry:
 - **Scope:** backend/app/services/engine.py `generate_mappings()`
 - **Do not:** Hash only `project_salt + value` without the column name.
 
+### 2026-12-16 — Shaped fakes re-draw on collision; the suffix is the last resort
+- **Decision:** In `generate_mappings`, a collision on any `format-preserve` value, or on a `fake` of type email, phone or upc_gtin, re-draws from the same seeded faker (up to 1000 times) before `_dedupe_fake` adds a ` 2` suffix. Person and company name fakes keep the suffix.
+- **Why:** The suffix kept mappings 1:1 but broke the value's format: 26 of 80 two-digit numerics became "82 2"; 25 of 5,000 emails became "x@gmail.com 2". Re-drawing keeps shape and stays deterministic (same seed, same order). Names keep the suffix because the ~190-name company pool is routinely exhausted, so re-drawing would burn 1000 draws per value for nothing, and a suffixed name still reads as a name.
+- **Scope:** backend/app/services/engine.py `generate_mappings`, all strategies that generate values: `fake` (every detected type) and `format-preserve` (every detected type). Shared by the web app and client mode.
+- **Do not:** Add a new shaped fake type (anything with a format a suffix would break) without adding it to `_SHAPED_FAKE_TYPES`. Do not remove the suffix fallback: when the pattern space is full it is what keeps the mapping 1:1.
+
+### 2026-12-16 — engagement.yml `types` override sets the strategy, never a passthrough
+- **Decision:** In client mode, `anonymize.types` re-derives the column's strategy from `DEFAULT_STRATEGY` (detector.py). Precedence: `strategies` > `passthrough` > `types` > detection. An overridden type of "empty" or an unknown name raises. A `types` override to numeric is format-preserved; only an auto-detected numeric may take the measure passthrough.
+- **Why:** The override changed the label but not the strategy, so `retailer: company` on a generic_string column stayed hashed (2026-09-23 audit). Leaving a column unchanged must always be an explicit `strategies`/`passthrough` entry, per the fail-closed rule; the code review caught a path where a numeric type override reached the measure heuristic.
+- **Scope:** backend/app/client_mode.py `build_plan`, every override path: `types`, `strategies`, `passthrough`, and the numeric measure branch.
+- **Do not:** Let any path other than an explicit `strategies: passthrough` or `passthrough:` entry, or the auto-detected measure check, produce a passthrough. Keep `DEFAULT_STRATEGY` equal to the pairs `_classify_column` returns (tests/test_detector.py TestDefaultStrategyTable).
+
+### 2026-12-16 — Batch-run safe defaults (for owner review)
+- **Decision:** No push/merge (batch rule); workflow comment fixes made in this repo's copy only, with the source fix left to engagement-template; CI filter left as is; parquet reader left as is.
+- **Why:** Each is reversible and the safe default; the CI widening can't be verified without the org token, and parquet parity changes output dtypes.
+- **Scope:** This pass.
+
 ---
 
 ## Data & Schema

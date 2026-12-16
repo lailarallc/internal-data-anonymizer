@@ -39,9 +39,9 @@ company / manufacturer / wholesaler / banner). Override per column in `engagemen
 ## Guarantees (the confidentiality contract)
 
 - **1:1 and reversible.** Distinct originals always map to distinct fakes (a
-  format-preserving collision is re-drawn in the same shape; other collisions, and a
-  format-preserving column whose pattern space is full, get a deterministic ` 2`, ` 3` …
-  suffix), so a project mapping reverses cleanly even for 10,000+
+  collision on a format-preserving value or an email/phone/UPC fake is re-drawn in the
+  same shape; person/company names, and a column whose pattern space is full, get a
+  deterministic ` 2`, ` 3` … suffix), so a project mapping reverses cleanly even for 10,000+
   distinct values against the ~190-name pool. Same salt + column + value ⇒ same fake.
 - **No silent leak.** A transforming column that would return its input unchanged fails loud
   (`AnonymizationLeakError`) rather than exporting originals. Any non-blank value without a

@@ -32,6 +32,18 @@ failed and may have its own entry below]
 
 [New entries get added here, most recent at the top]
 
+### 2026-12-16 — sed -i converted INPUT-SPEC.md to LF during the improve pass
+
+**Attempted:** A one-word follow-up edit to INPUT-SPEC.md with `sed -i`.
+
+**Why it didn't work:** Git Bash `sed -i` rewrote the CRLF file with LF line endings. The committed blob was unaffected (`.gitattributes` is `* text=auto`), but the working copy changed format.
+
+**What we tried instead:** Restored CRLF in the working copy; later edits used a script that reads bytes and writes back the original line endings.
+
+**Status:** Resolved
+
+**Tags:** line-endings, crlf, sed, windows
+
 ### 2026-07-31 — JSON reader parity via read_json(dtype=str) + fillna
 
 **Attempted:** Fix the JSON reader to match CSV/XLSX (string-typed, blanks as "") by `pd.read_json(path, dtype=str)` then `.fillna("")`.
