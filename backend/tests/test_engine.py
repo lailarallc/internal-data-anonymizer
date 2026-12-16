@@ -210,9 +210,16 @@ class TestMappingUniqueness:
         # mapping must still be 1:1 (suffix) rather than reuse a taken fake.
         taken = {str(d) for d in range(10)}
         result = generate_mappings(
-            ["7"], "format-preserve", "digit", "salt", "numeric", existing_fakes=taken
+            ["7", "3"], "format-preserve", "digit", "salt", "numeric", existing_fakes=taken
         )
-        assert result["7"] not in taken
+        for v in ("7", "3"):
+            digit, suffix = result[v].split(" ")
+            assert digit in taken and suffix.isdigit() and int(suffix) >= 2
+        assert len(set(result.values())) == 2
+        again = generate_mappings(
+            ["7", "3"], "format-preserve", "digit", "salt", "numeric", existing_fakes=taken
+        )
+        assert again == result
 
     def test_hash_mappings_are_unique(self):
         values = [f"row-{i}" for i in range(500)]
