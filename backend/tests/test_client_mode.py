@@ -88,6 +88,47 @@ def test_config_overrides_applied(engagement):
     assert plans["retailer"].detected_type == "company"  # type override
 
 
+def test_type_override_changes_strategy(tmp_path):
+    # A free-text column detected as generic_string (hash) and overridden to
+    # company must get company fakes, not stay hashed.
+    csv = ("retailer\nHarvest Market #12\nFresh Fields #4\nGreen Basket #9\n")
+    cfg = tmp_path / "engagement.demo.yml"
+    cfg.write_text(_CONFIG, encoding="utf-8")
+    src = tmp_path / "r.csv"
+    src.write_text(csv, encoding="utf-8")
+    result = client_mode.run(str(cfg), str(src), str(tmp_path / "out"))
+    plan = {p.name: p for p in result["plans"]}["retailer"]
+    assert plan.detected_type == "company"
+    assert plan.strategy == "fake"
+    from app.services.fakers.retail import ALL_NAMES
+    df = pd.read_csv(result["output"], dtype=str)
+    assert all(any(v == n or v.startswith(n + " ") for n in ALL_NAMES)
+               for v in df["retailer"])
+
+
+def test_strategy_override_beats_type_override(tmp_path):
+    cfg = tmp_path / "engagement.demo.yml"
+    cfg.write_text(_CONFIG.replace("    ssn: hash", "    ssn: hash\n    retailer: hash"),
+                   encoding="utf-8")
+    src = tmp_path / "sample.csv"
+    src.write_text(_CSV, encoding="utf-8")
+    result = client_mode.run(str(cfg), str(src), str(tmp_path / "out"))
+    plan = {p.name: p for p in result["plans"]}["retailer"]
+    assert plan.detected_type == "company"
+    assert plan.strategy == "hash"
+
+
+@pytest.mark.parametrize("bad_type", ["comapny", "empty"])
+def test_unknown_or_revealing_type_override_fails_loud(tmp_path, bad_type):
+    cfg = tmp_path / "engagement.demo.yml"
+    cfg.write_text(_CONFIG.replace("retailer: company", f"retailer: {bad_type}"),
+                   encoding="utf-8")
+    src = tmp_path / "sample.csv"
+    src.write_text(_CSV, encoding="utf-8")
+    with pytest.raises(ValueError, match="anonymize.types.retailer"):
+        client_mode.run(str(cfg), str(src), str(tmp_path / "out"))
+
+
 def test_report_is_branded_and_provenance_footed(engagement):
     cfg, src, out = engagement
     result = client_mode.run(cfg, src, out, final=False)

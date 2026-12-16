@@ -1,7 +1,7 @@
 import pandas as pd
 import pytest
 
-from app.services.detector import _classify_column, profile_columns
+from app.services.detector import DEFAULT_STRATEGY, _classify_column, profile_columns
 from app.services.fakers.identifiers import is_valid_upc as _is_upc_valid
 
 
@@ -173,3 +173,23 @@ class TestProfileColumns:
         assert len(profiles) == 2
         for p in profiles:
             assert p.suggested_strategy == "passthrough"
+
+
+class TestDefaultStrategyTable:
+    """DEFAULT_STRATEGY must agree with what _classify_column returns."""
+
+    @pytest.mark.parametrize("name,values", [
+        ("contact", ["a@x.com", "b@y.org", "c@z.net"]),
+        ("tel", ["555-123-4567", "555-234-5678", "555-345-6789"]),
+        ("upc", ["012345678905", "036000291452", "012345678905"]),
+        ("when", ["2024-01-01", "2024-02-03", "2024-03-04"]),
+        ("item", ["WM-8842-A", "TG-1156-C", "KR-2231-B"]),
+        ("qty", ["1", "2", "3"]),
+        ("customer", ["Jane Doe", "John Smith", "Maria Garcia"]),
+        ("retailer", ["Harvest Market", "Fresh Fields", "Green Basket"]),
+        ("notes", ["call back #2", "ok 3x", "n/a?"]),
+        ("blank", ["", "", ""]),
+    ])
+    def test_classify_matches_table(self, name, values):
+        detected, strategy = _classify_column(pd.Series(values), name)
+        assert DEFAULT_STRATEGY[detected] == strategy

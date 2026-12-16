@@ -32,7 +32,7 @@ from lailara_engagement import palette as P
 from lailara_engagement.provenance import validation_status_label
 
 from .services.applier import apply_mappings, export_dataframe
-from .services.detector import profile_columns
+from .services.detector import DEFAULT_STRATEGY, profile_columns
 from .services.engine import generate_mappings
 from .services.jitter import apply_jitter
 
@@ -115,6 +115,17 @@ def build_plan(frame: pd.DataFrame, config) -> list[ColumnPlan]:
         source = "auto"
         if prof.name in type_over:
             detected = type_over[prof.name]
+            # "empty" is excluded: its default is passthrough, and leaving a
+            # column unchanged must be asked for under anonymize.passthrough.
+            allowed = sorted(t for t in DEFAULT_STRATEGY if t != "empty")
+            if detected not in allowed:
+                raise ValueError(
+                    f"anonymize.types.{prof.name}: unknown type {detected!r}; "
+                    f"expected one of {allowed}"
+                )
+            # The type override also moves the strategy to that type's default
+            # (an explicit anonymize.strategies entry below still wins).
+            strategy = DEFAULT_STRATEGY[detected]
             source = "config"
         # Explicit config wins both directions; otherwise a numeric column passes
         # through only if it is confidently a measure, else it is anonymized
