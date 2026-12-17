@@ -9,6 +9,26 @@ For things that didn't work, see FAILURES.md.
 
 ---
 
+## 2026-12-16 — /improve pass #3 (batch run, no owner interview)
+
+**Branch / worktree:** `claude/improve-2026-12-16` at `C:/Users/mssha/projects/published/internal-data-anonymizer-improve-2026-12-16`. Local commits only; not pushed, not merged.
+
+**Started from:** 2026-09-23 audit-only entry (5 important findings). Client-mode work it called unmerged had been merged by PR #1 (2026-08-10).
+
+**Did:** Shaped collisions now re-draw instead of suffixing (format-preserve, plus email/phone/UPC fakes); engagement.yml `types` override now sets the strategy and rejects unknown/"empty"; a numeric `types` override can't become a passthrough (code-review catch); INPUT-SPEC brought in line with client-mode numeric handling; client-mode.yml stale v0.2.1 comments and per-repo secret hint fixed; suffix-fallback test tightened. Code review (7 reviewers): 3 findings above the confidence gate, 2 fixed, 1 deferred.
+
+**How tests were run:** system Python 3.13 (pandas 2.3.3, matches the `<3` pin), `PYTHONPATH=<worktree>/backend;<scratch>/eng022/lib/src` where eng022 is `git archive v0.2.2 lib` of engagement-template (the CI pin). The shared checkout's `backend/.venv` has pandas 3.0.3, outside the `pandas<3` pin, and no lailara_engagement, so client-mode tests skip there.
+
+**State:** 165 tests pass (146 + 19 new). CI command (`pytest backend/tests/test_client_mode.py`) 16 pass. gitleaks clean (history + tree). Engagement guard and canonical drift gate clean.
+
+**Next:** (1) Owner: review and merge the branch. (2) Widen client-mode CI to `pytest backend/tests` so engine/detector tests run in CI. (3) Fix the same stale comments/secret hint at the source, engagement-template. (4) Rebuild `backend/.venv` from requirements.txt (pandas<3). Other deferrals in PLAN.md arc #3. Next /improve 2027-03-16.
+
+## Needs you
+- Merge `claude/improve-2026-12-16` (batch rule: no push/merge).
+- Branches left by earlier sessions, untouched: local `client-mode-2026-08` (1 commit ahead of origin/main: an alternate copy of the 2026-09-23 audit commit) and `u19-bootstrap` / `origin/u19-bootstrap` (d892fe6, U19 bootstrap, unmerged). Decide keep or delete.
+
+---
+
 ## 2026-07-31 11:05 — /improve pass #2 + code review + UI review
 
 **Started from:** v1 shipped; 2026-05-22 pass fixed 11 findings. HANDOFF stale (4 commits since, no /wrap), /improve overdue (was due 2026-06-22).

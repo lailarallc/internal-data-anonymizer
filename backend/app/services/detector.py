@@ -20,6 +20,23 @@ class ColumnProfile:
 
 THRESHOLD = 0.80
 
+# Default strategy per detected type — the same pairs _classify_column returns.
+# Client mode uses it to re-derive the strategy when engagement.yml overrides a
+# column's type (otherwise a "company" override would keep the "hash" strategy
+# picked for the generic_string it was detected as).
+DEFAULT_STRATEGY = {
+    "empty": "passthrough",
+    "email": "fake",
+    "phone": "fake",
+    "upc_gtin": "format-preserve",
+    "date": "jitter",
+    "sku": "format-preserve",
+    "numeric": "jitter",
+    "company": "fake",
+    "name": "fake",
+    "generic_string": "hash",
+}
+
 EMAIL_RE = re.compile(r"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
 PHONE_RE = re.compile(
     r"^[\+]?[(]?\d{1,3}[)]?[-\s.]\d{3}[-\s.]\d{4}$"

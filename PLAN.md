@@ -82,10 +82,29 @@ All implementation units from `docs/plans/2026-05-16-001-feat-data-anonymizer-pl
 
 ---
 
-## Current Arc: (none active)
+## Current Arc: Improvement pass #3 (2026-12-16)
 
-Improvement pass #2 completed 2026-07-31 — see Arc history below. No active arc;
-next session picks from the optional follow-ups in HANDOFF.md or starts fresh.
+**Goal:** Improvement pass: close the open findings from the 2026-09-23 audit (shape-breaking collision suffixes, engagement.yml type override ignored, stale INPUT-SPEC) and the code-review findings on those fixes.
+
+**Why this arc, why now:** Batch /improve run on 2026-12-16 (due 2026-12-22). No owner interview (batch rule); owner concerns taken from the 2026-09-23 audit entry. Audit reproduced: 26 of 80 format-preserved 2-digit numerics came out like "82 2"; 25 of 5,000 fake emails came out like "x@gmail.com 2"; a `types: {retailer: company}` override left a generic_string column hashed. The 2026-09-23 concern that client-mode work sat unmerged is closed: PR #1 merged it on 2026-08-10.
+
+**Tasks:**
+- [x] 1. Format-preserve collisions re-draw in shape before the suffix fallback (engine.py)
+- [x] 2. Email/phone/UPC fake collisions re-draw too (engine.py)
+- [x] 3. engagement.yml `types` override sets the strategy; unknown types and "empty" fail loud (client_mode.py, detector.py DEFAULT_STRATEGY)
+- [x] 4. A numeric `types` override never takes the measure passthrough (code-review finding)
+- [x] 5. INPUT-SPEC: numeric handling in client mode, collision rule, type-override rule
+- [x] 6. client-mode.yml: stale v0.2.1 comments and per-repo secret hint
+- [x] 7. Strengthen the exhausted-space suffix test (code-review finding)
+
+**Out of scope (deferred, with reason):**
+- CI runs only test_client_mode.py; engine/detector tests run nowhere in CI. Widening the step can't be verified from here (job needs the org token). Recommended next.
+- Parquet reader NA parity (from 2026-07-31): changing it to all-string changes passthrough column dtypes in parquet output; needs its own decision.
+- Project-seed formula duplicated in export.py and columns.py (2026-07-31 nice-to-have).
+- UI review of /projects/[id]/* routes; 3 low npm vulns (need SvelteKit 3).
+- client_mode `main()` prints a traceback on config ValueError; unvalidated `anonymize.strategies` values (a typo such as `hsah` gets no mapping; behaviour downstream not checked); a `types` key naming a missing column is silently ignored. All pre-existing, P3.
+
+**Definition of done:** `pytest backend/tests` passes with the new regression tests; each new test fails on the pre-fix code; the CI command (`pytest backend/tests/test_client_mode.py`) passes; gitleaks clean.
 
 ## Completed Arc: Improvement pass #2 (2026-07-31)
 
@@ -158,6 +177,13 @@ the active plan.
 ---
 
 ## Improvement History
+
+### 2026-12-16 — Improvement pass
+- **Trigger:** Scheduled review (batch /improve, due 2026-12-22)
+- **What was reviewed:** Workflow files, client mode, engine/detector, INPUT-SPEC, CI, tests, gitleaks history; ce-code-review (correctness, testing, maintainability, project-standards, kieran-python, agent-native, learnings)
+- **What was fixed:** shape-breaking collision suffixes (format-preserve, and email/phone/UPC fakes); `types` override now sets the strategy and rejects unknown/"empty"; numeric `types` override can't become a passthrough; INPUT-SPEC numeric/collision/override text; client-mode.yml stale comments and secret hint; stronger suffix-fallback test. 146 -> 165 tests (19 new).
+- **Deferred:** widen CI to the full suite; parquet NA parity; seed-formula dedupe; dynamic-route UI review; npm lows; client-mode CLI error polish. Reasons in the arc above.
+- **Next review:** 2027-03-16
 
 ### 2026-09-23 — Audit (health check only)
 - **Findings:** 0 critical, 5 important, 5 nice-to-have

@@ -25,7 +25,7 @@ in `engagement.yml`.
 | `upc_gtin` | format-preserve | Replaced with a check-digit-valid UPC at the same validity rate. |
 | `date` | jitter | Each date shifted ±1–30 days (seeded); output normalized to `YYYY-MM-DD`. Never returned unchanged. |
 | `sku` | format-preserve | Replaced preserving the alphanumeric pattern. |
-| `numeric` | jitter | Rank-preserving Gaussian perturbation, clamped to the original range. Digit-string columns (ZIPs, quantities) round-trip as zero-padded integer strings — never floats. |
+| `numeric` | measure → passthrough; otherwise format-preserve | Client mode passes a numeric column through **unchanged** only when it is confidently a measure: a money/quantity header (amount, price, qty, …), no identifier header word (zip, id, account, code, …), no leading zero, not fixed-width, and decimals or (with 4+ distinct values) a range of 100+. Every such column is listed in the report. Any other numeric column (ZIPs, store numbers, account numbers) gets a same-shape digit fake. Name a column under `strategies` (e.g. `amount: jitter`) to anonymize a measure; the web app's default for numeric is still rank-preserving jitter. |
 | `name` | fake | **Person** columns → person names. |
 | `company` | fake | **Business/retailer** columns (header hints: retailer, vendor, store, supplier, brand, …) → company names from the curated pool. |
 | `generic_string` | hash | Replaced with a deterministic 12-char token. |
@@ -38,7 +38,9 @@ company / manufacturer / wholesaler / banner). Override per column in `engagemen
 
 ## Guarantees (the confidentiality contract)
 
-- **1:1 and reversible.** Distinct originals always map to distinct fakes (collisions get a
+- **1:1 and reversible.** Distinct originals always map to distinct fakes (a
+  collision on a format-preserving value or an email/phone/UPC fake is re-drawn in the
+  same shape; person/company names, and a column whose pattern space is full, get a
   deterministic ` 2`, ` 3` … suffix), so a project mapping reverses cleanly even for 10,000+
   distinct values against the ~190-name pool. Same salt + column + value ⇒ same fake.
 - **No silent leak.** A transforming column that would return its input unchanged fails loud
@@ -57,7 +59,8 @@ engagement:
 as_of_date: "2026-07-31"          # required — never today's date
 anonymize:
   seed: 42                        # deterministic jitter/mapping seed
-  types:                          # override the detected type per column
+  types:                          # override the detected type per column; the strategy
+                                  # becomes that type's default above (unknown types fail)
     retailer: company
     account_manager: name
   strategies:                     # override the strategy per column
