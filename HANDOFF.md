@@ -105,3 +105,15 @@ FAILURES.md, configured project structure. Ran /clarify, /ce:brainstorm,
 **Next:** Run /ce:work to execute the plan.
 
 ---
+
+## 2026-12-21 13:44
+
+**What changed:** SvelteKit moved to 2.70.4 and the other build tools updated within their major versions; cookie held at 0.7.2 or later by an npm override.
+
+**Why:** OPEN-ITEMS #75: Dependabot and code-scan alerts.
+
+**State:** The new build matches the old one pixel for pixel at 1440 and 375. It has no frontend tests. Nothing visitors see changed. Four SvelteKit alerts stay open: their only fix is version 3, and they concern server features this static site does not use.
+
+**Next:** Nothing open from this change.
+
+---
