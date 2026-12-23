@@ -92,4 +92,4 @@ frontend/
 MIT — see [LICENSE](LICENSE).
 
 ---
-Built by [Lailara LLC](https://lailarallc.com): data and process hygiene for data operations, AI auditing and training, and business intelligence.
+Built by [Lailara LLC](https://lailarallc.com): data operations, data and process hygiene, and business intelligence.
